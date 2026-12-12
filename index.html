@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>Maison J Parfums · وثيقة التركيبة والتعتيق</title>
+  <style>
+    :root {
+      --bg: #0c0b0e;
+      --card: #ffffff;
+      --ink: #141318;
+      --muted: #52525b;
+      --line: #e4e4e7;
+      --gold: #b68d40;
+      --gold-soft: #fbf7ef;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --blue: #0284c7;
+      --blue-soft: #f0f9ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 14px 12px 36px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, Arial, sans-serif;
+      background: #141318;
+      color: var(--ink);
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .toolbar {
+      max-width: 760px;
+      margin: 0 auto 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+      background: #1f1d24;
+      border: 1px solid rgba(214, 173, 96, 0.35);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+    .brand-pill {
+      color: #f4e3c1;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      width: 100%;
+    }
+    @media (min-width: 540px) {
+      .actions { width: auto; }
+    }
+    .btn {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-pdf {
+      background: linear-gradient(135deg, #d6ad60, #b68d40);
+      color: #141318;
+    }
+    .btn-word {
+      background: #2563eb;
+      color: #ffffff;
+    }
+    .sheet {
+      max-width: 760px;
+      margin: 0 auto;
+      background: var(--card);
+      border-radius: 16px;
+      padding: 20px 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    @media (min-width: 640px) {
+      .sheet { padding: 28px 32px; }
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      border-bottom: 2.5px solid #141318;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+    }
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.8px;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 4px 0 6px;
+      font-size: 22px;
+      font-weight: 900;
+      color: #09090b;
+      line-height: 1.25;
+    }
+    .tier-badge {
+      display: inline-block;
+      background: var(--gold-soft);
+      border: 1px solid #dec28a;
+      color: #7c5816;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .code-box {
+      background: #141318;
+      color: #f4e3c1;
+      padding: 8px 14px;
+      border-radius: 10px;
+      text-align: center;
+      min-width: 112px;
+    }
+    .code-label {
+      font-size: 10px;
+      color: #a1a1aa;
+      display: block;
+    }
+    .code-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 1px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (min-width: 600px) {
+      .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    .kpi {
+      border: 1px solid var(--line);
+      background: #fafafa;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .kpi-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .kpi-val {
+      font-size: 15px;
+      font-weight: 900;
+      color: #09090b;
+      line-height: 1.3;
+    }
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .mac-box {
+      border: 1.5px solid #a7f3d0;
+      background: var(--green-soft);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 18px;
+    }
+    .mac-box.pending {
+      border-color: #fde68a;
+      background: #fffbeb;
+    }
+    .mac-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+    .bar-bg {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.08);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #b68d40, #059669);
+      border-radius: 999px;
+    }
+    .sec-title {
+      font-size: 14px;
+      font-weight: 900;
+      color: #141318;
+      margin: 18px 0 8px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 12px;
+      font-size: 12.5px;
+    }
+    th, td {
+      border: 1px solid #d4d4d8;
+      padding: 8px 9px;
+      text-align: right;
+    }
+    th {
+      background: #f4f4f5;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #27272a;
+    }
+    .num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 800;
+      text-align: center;
+      direction: ltr;
+    }
+    .tag-oil {
+      display: inline-block;
+      background: var(--gold-soft);
+      color: #7c5816;
+      border: 1px solid #e7d1a7;
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 10.5px;
+      font-weight: 800;
+    }
+    .tag-add {
+      display: inline-block;
+      background: var(--blue-soft);
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 10.5px;
+      font-weight: 800;
+    }
+    .tag-alc {
+      display: inline-block;
+      background: var(--green-soft);
+      color: #047857;
+      border: 1px solid #a7f3d0;
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 10.5px;
+      font-weight: 800;
+    }
+    .scale-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+    .pill {
+      border: 1px solid #d4d4d8;
+      background: #ffffff;
+      color: #27272a;
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .pill.active {
+      background: #141318;
+      border-color: #141318;
+      color: #f4e3c1;
+    }
+    .note-box {
+      border: 1px dashed #a1a1aa;
+      background: #fafafa;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      line-height: 1.6;
+      margin-top: 12px;
+    }
+    .footer {
+      margin-top: 18px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .empty-state {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--muted);
+    }
+    @media print {
+      @page { size: A4 portrait; margin: 12mm; }
+      body { background: #ffffff; padding: 0; }
+      .no-print { display: none !important; }
+      .sheet { box-shadow: none; border-radius: 0; padding: 0; max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar no-print">
+    <div class="brand-pill">MAISON J PARFUMS · ATELIER DOCUMENT</div>
+    <div class="actions">
+      <button type="button" class="btn btn-pdf" id="btnPdf">📄 حفظ / فتح كملف PDF</button>
+      <button type="button" class="btn btn-word" id="btnWord">📝 تحميل ملف Word (.doc)</button>
+    </div>
+  </div>
+
+  <div class="sheet" id="docRoot">
+    <div class="empty-state" id="statusMsg">جاري فتح وثيقة التركيبة...</div>
+  </div>
+
+  <script>
+    (function () {
+      var A41 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ$*+-.';
+
+      function decodeBase41(str) {
+        var clean = str.trim();
+        var out = [];
+        for (var i = 0; i < clean.length; i += 3) {
+          if (i + 2 < clean.length) {
+            var c0 = A41.indexOf(clean[i]);
+            var c1 = A41.indexOf(clean[i + 1]);
+            var c2 = A41.indexOf(clean[i + 2]);
+            if (c0 < 0 || c1 < 0 || c2 < 0) throw new Error('Invalid code');
+            var x = c0 + c1 * 41 + c2 * 1681;
+            out.push((x >> 8) & 255, x & 255);
+          } else if (i + 1 < clean.length) {
+            var d0 = A41.indexOf(clean[i]);
+            var d1 = A41.indexOf(clean[i + 1]);
+            if (d0 < 0 || d1 < 0) throw new Error('Invalid tail');
+            var y = d0 + d1 * 41;
+            out.push(y & 255);
+          }
+        }
+        return new Uint8Array(out);
+      }
+
+      async function inflateRawBytes(bytes) {
+        var ds = new DecompressionStream('deflate-raw');
+        var writer = ds.writable.getWriter();
+        writer.write(bytes);
+        writer.close();
+        var txt = await new Response(ds.readable).text();
+        return JSON.parse(txt);
+      }
+
+      function classifyConc(oilPct) {
+        if (oilPct < 8) return { code: 'Eau Fraîche', ar: 'كولونيا خفيفة · Eau Fraîche' };
+        if (oilPct < 15) return { code: 'EDT', ar: 'أو دو تواليت · Eau de Toilette (EDT)' };
+        if (oilPct <= 22) return { code: 'EDP', ar: 'أو دو بارفان · Eau de Parfum (EDP)' };
+        if (oilPct <= 32) return { code: 'Extrait', ar: 'إكستريت دو بارفان · Extrait de Parfum' };
+        return { code: 'Elixir', ar: 'إكسير مركز · Elixir Ultra-Extrait' };
+      }
+
+      function formatFullDateAr(ms) {
+        var d = new Date(ms);
+        var arText = d.toLocaleDateString('ar-EG', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric'
+        });
+        var dd = String(d.getDate()).padStart(2, '0');
+        var mm = String(d.getMonth() + 1).padStart(2, '0');
+        var yyyy = d.getFullYear();
+        return { arText: arText, dmy: dd + '/' + mm + '/' + yyyy };
+      }
+
+      function esc(s) {
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function fmtNum(n, dec) {
+        return Number(n || 0).toFixed(dec == null ? 2 : dec);
+      }
+
+      var currentData = null;
+      var activeScaleMl = 1000;
+
+      function renderDocument() {
+        var root = document.getElementById('docRoot');
+        if (!currentData) return;
+
+        var code = currentData[1] || 'TRL-001';
+        var name = currentData[2] || 'Maison J Formula';
+        var baseVol = Math.max(1, Number(currentData[3]) || 100);
+        var startStr = currentData[5] || '';
+        var macDays = Math.max(0, Number(currentData[6]) || 30);
+        var alcName = currentData[7] || 'كحول العطور 96%';
+        var origCost = Number(currentData[8]) || 0;
+        var evalNote = currentData[9] || '';
+        var targetMatch = currentData[10] || '';
+        var rawIngs = Array.isArray(currentData[11]) ? currentData[11] : [];
+
+        document.title = 'Maison J · ' + code + ' · ' + name;
+
+        var startMs = new Date(startStr + 'T00:00:00').getTime();
+        if (isNaN(startMs)) startMs = Date.now();
+        var readyMs = startMs + macDays * 86400000;
+        var startFmt = formatFullDateAr(startMs);
+        var readyFmt = formatFullDateAr(readyMs);
+
+        var nowMs = Date.now();
+        var elapsedDays = Math.max(0, Math.floor((nowMs - startMs) / 86400000));
+        var leftDays = Math.max(0, macDays - elapsedDays);
+        var progPct = macDays <= 0 ? 100 : Math.min(100, Math.round((elapsedDays / macDays) * 100));
+        var isReady = leftDays === 0;
+
+        var oilGramsSum = 0;
+        var addGramsSum = 0;
+        var rows = rawIngs.map(function (it) {
+          var nm = String(it[0] || '');
+          var g = Number(it[1]) || 0;
+          var isAdd = Number(it[2]) === 1;
+          var pct = (g / baseVol) * 100;
+          if (isAdd) addGramsSum += g;
+          else oilGramsSum += g;
+          return { name: nm, origG: g, pct: pct, isAdd: isAdd };
+        });
+
+        var oilPct = Number(((oilGramsSum / baseVol) * 100).toFixed(2));
+        var addPct = Number(((addGramsSum / baseVol) * 100).toFixed(2));
+        var alcPct = Number(Math.max(0, 100 - oilPct - addPct).toFixed(2));
+        var origAlcMl = Number(Math.max(0, baseVol - oilGramsSum - addGramsSum).toFixed(2));
+        var origAlcG = Number((origAlcMl * 0.8).toFixed(2));
+
+        var tier = classifyConc(oilPct);
+        var costPer100 = (origCost / baseVol) * 100;
+        var scaledCost = (origCost / baseVol) * activeScaleMl;
+        var scaleFactor = activeScaleMl / baseVol;
+
+        var rowsOrigHtml = rows.map(function (r) {
+          return '<tr>' +
+            '<td><strong>' + esc(r.name) + '</strong></td>' +
+            '<td><span class="' + (r.isAdd ? 'tag-add' : 'tag-oil') + '">' + (r.isAdd ? 'مثبت / كيميائي' : 'زيت عطري') + '</span></td>' +
+            '<td class="num">' + fmtNum(r.origG, 2) + ' g</td>' +
+            '<td class="num">' + fmtNum(r.pct, 2) + '%</td>' +
+            '</tr>';
+        }).join('');
+
+        rowsOrigHtml += '<tr style="background:#f8fafc">' +
+          '<td><strong>' + esc(alcName) + '</strong></td>' +
+          '<td><span class="tag-alc">كحول حامل</span></td>' +
+          '<td class="num">' + fmtNum(origAlcMl, 2) + ' ml (≈ ' + fmtNum(origAlcG, 1) + 'g)</td>' +
+          '<td class="num">' + fmtNum(alcPct, 2) + '%</td>' +
+          '</tr>';
+
+        var rowsScaledHtml = rows.map(function (r) {
+          var sg = r.origG * scaleFactor;
+          return '<tr>' +
+            '<td><strong>' + esc(r.name) + '</strong></td>' +
+            '<td><span class="' + (r.isAdd ? 'tag-add' : 'tag-oil') + '">' + (r.isAdd ? 'مثبت / كيميائي' : 'زيت عطري') + '</span></td>' +
+            '<td class="num">' + fmtNum(r.pct, 2) + '%</td>' +
+            '<td class="num" style="font-size:13.5px;color:#09090b">' + fmtNum(sg, 2) + ' g</td>' +
+            '</tr>';
+        }).join('');
+
+        var scaledAlcMl = origAlcMl * scaleFactor;
+        var scaledAlcG = scaledAlcMl * 0.8;
+        rowsScaledHtml += '<tr style="background:#f8fafc">' +
+          '<td><strong>' + esc(alcName) + '</strong></td>' +
+          '<td><span class="tag-alc">كحول حامل</span></td>' +
+          '<td class="num">' + fmtNum(alcPct, 2) + '%</td>' +
+          '<td class="num" style="font-size:13.5px;color:#047857">' + fmtNum(scaledAlcMl, 2) + ' ml (≈ ' + fmtNum(scaledAlcG, 1) + 'g)</td>' +
+          '</tr>';
+
+        var presets = [50, 100, 250, 500, 1000, 2000];
+        var pillsHtml = presets.map(function (v) {
+          var lbl = v === 1000 ? '1 لتر (1000ml)' : v === 2000 ? '2 لتر (2000ml)' : v + ' ml';
+          return '<button type="button" class="pill ' + (activeScaleMl === v ? 'active' : '') + '" data-vol="' + v + '">' + lbl + '</button>';
+        }).join('');
+
+        root.innerHTML =
+          '<div class="header">' +
+            '<div>' +
+              '<div class="eyebrow">MAISON J PARFUMS · MASTER FORMULA SHEET</div>' +
+              '<h1>' + esc(name) + '</h1>' +
+              '<span class="tier-badge">' + esc(tier.ar) + ' · ' + fmtNum(oilPct, 1) + '% زيت صافي</span>' +
+            '</div>' +
+            '<div class="code-box">' +
+              '<span class="code-label">كود التركيبة بالبرنامج</span>' +
+              '<span class="code-val">' + esc(code) + '</span>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="kpi-grid">' +
+            '<div class="kpi">' +
+              '<div class="kpi-title">حجم التجربة الأساسي</div>' +
+              '<div class="kpi-val">' + fmtNum(baseVol, 0) + ' ml</div>' +
+              '<div class="kpi-sub">زيت صافي: ' + fmtNum(oilGramsSum, 2) + 'g (' + fmtNum(oilPct, 1) + '%)</div>' +
+            '</div>' +
+            '<div class="kpi">' +
+              '<div class="kpi-title">تاريخ بداية التعتيق</div>' +
+              '<div class="kpi-val" style="direction:ltr;text-align:right">' + esc(startFmt.dmy) + '</div>' +
+              '<div class="kpi-sub">' + esc(startFmt.arText) + '</div>' +
+            '</div>' +
+            '<div class="kpi">' +
+              '<div class="kpi-title">تاريخ الجاهزية الكامل</div>' +
+              '<div class="kpi-val" style="color:#047857;direction:ltr;text-align:right">' + esc(readyFmt.dmy) + '</div>' +
+              '<div class="kpi-sub">' + esc(readyFmt.arText) + ' (تعتيق ' + macDays + ' يوم)</div>' +
+            '</div>' +
+            '<div class="kpi">' +
+              '<div class="kpi-title">التكلفة الخام للسائل</div>' +
+              '<div class="kpi-val">EGP ' + fmtNum(costPer100, 1) + ' <span style="font-size:11px;font-weight:700">/ 100ml</span></div>' +
+              '<div class="kpi-sub">تكلفة العينة (' + fmtNum(baseVol, 0) + 'ml): EGP ' + fmtNum(origCost, 1) + '</div>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="mac-box ' + (isReady ? '' : 'pending') + '">' +
+            '<div class="mac-top">' +
+              '<span>' + (isReady ? '✅ اكتملت مدة التعتيق — التركيبة جاهزة للتبريد والفلترة والتعبئة' : '⏳ التركيبة تحت التعتيق الآن — متبقي ' + leftDays + ' يوم على الجاهزية') + '</span>' +
+              '<span>مرّ ' + Math.min(elapsedDays, macDays) + ' من ' + macDays + ' يوم (' + progPct + '%)</span>' +
+            '</div>' +
+            '<div class="bar-bg"><div class="bar-fill" style="width:' + progPct + '%"></div></div>' +
+          '</div>' +
+
+          '<div class="sec-title">' +
+            '<span>1. جدول مقادير التركيبة الأصلية الكاملة (' + fmtNum(baseVol, 0) + ' ml)</span>' +
+            '<span style="font-size:11.5px;color:#52525b;font-weight:700">' + fmtNum(oilPct, 1) + '% زيوت + ' + fmtNum(addPct, 1) + '% مثبتات + ' + fmtNum(alcPct, 1) + '% كحول</span>' +
+          '</div>' +
+          '<table>' +
+            '<thead><tr><th>المادة / الزيت العطري</th><th>التصنيف</th><th style="text-align:center">الوزن / الكمية</th><th style="text-align:center">النسبة (%)</th></tr></thead>' +
+            '<tbody>' + rowsOrigHtml + '</tbody>' +
+          '</table>' +
+
+          '<div class="sec-title">' +
+            '<span>2. جدول التكبير الجاهز للإنتاج (' + fmtNum(activeScaleMl, 0) + ' ml · تكلفة الخام: EGP ' + fmtNum(scaledCost, 1) + ')</span>' +
+            '<div class="scale-pills no-print">' + pillsHtml + '</div>' +
+          '</div>' +
+          '<table>' +
+            '<thead><tr><th>المادة / الزيت العطري</th><th>التصنيف</th><th style="text-align:center">النسبة الثابتة</th><th style="text-align:center">الكمية المطلوبة لعمل ' + fmtNum(activeScaleMl, 0) + ' ml</th></tr></thead>' +
+            '<tbody>' + rowsScaledHtml + '</tbody>' +
+          '</table>' +
+
+          (targetMatch ? '<div class="note-box"><strong>🎯 أقرب اتجاه عطري عالمي:</strong> ' + esc(targetMatch) + '</div>' : '') +
+          (evalNote ? '<div class="note-box"><strong>📝 ملاحظات العطّار والتقييم:</strong> ' + esc(evalNote) + '</div>' : '') +
+
+          '<div class="footer">' +
+            '<span>Maison J Parfums · Atelier Master Archive</span>' +
+            '<span>كود المرجع في البرنامج: <strong>' + esc(code) + '</strong></span>' +
+          '</div>';
+
+        var pillBtns = root.querySelectorAll('.pill');
+        for (var i = 0; i < pillBtns.length; i++) {
+          pillBtns[i].addEventListener('click', function (ev) {
+            var v = Number(ev.currentTarget.getAttribute('data-vol'));
+            if (v > 0) {
+              activeScaleMl = v;
+              renderDocument();
+            }
+          });
+        }
+      }
+
+      document.getElementById('btnPdf').addEventListener('click', function () {
+        window.print();
+      });
+
+      document.getElementById('btnWord').addEventListener('click', function () {
+        if (!currentData) return;
+        var code = currentData[1] || 'TRL-001';
+        var name = currentData[2] || 'Formula';
+        var sheetHtml = document.getElementById('docRoot').innerHTML;
+        var wordDoc =
+          '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40" dir="rtl" lang="ar">' +
+          '<head><meta charset="utf-8"><title>' + esc(code + ' - ' + name) + '</title>' +
+          '<style>' +
+          'body{font-family:Tahoma,Arial,sans-serif;direction:rtl;color:#111111;padding:16px;}' +
+          'h1{font-size:20pt;margin:4px 0;}' +
+          'table{width:100%;border-collapse:collapse;margin:10px 0 18px;}' +
+          'th,td{border:1px solid #888888;padding:6px 8px;text-align:right;font-size:10.5pt;}' +
+          'th{background:#eeeeee;font-weight:bold;}' +
+          '.no-print{display:none;}' +
+          '.kpi-grid{margin:10px 0;}' +
+          '.kpi{border:1px solid #cccccc;padding:6px 8px;margin-bottom:6px;}' +
+          '.mac-box,.note-box{border:1px solid #aaaaaa;padding:8px;margin:10px 0;background:#f9f9f9;}' +
+          '</style></head><body>' + sheetHtml + '</body></html>';
+
+        var blob = new Blob(['\ufeff', wordDoc], { type: 'application/msword;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'Maison-J-' + code + '-' + name.replace(/[^\w\u0600-\u06FF-]+/g, '_') + '.doc';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 400);
+      });
+
+      async function loadFromHash() {
+        var hash = (window.location.hash || '').replace(/^#/, '');
+        var msg = document.getElementById('statusMsg');
+        if (!hash) {
+          if (msg) msg.textContent = 'امسح رمز الـ QR الخاص بأي تركيبة من برنامج Maison J Parfums لعرض وثيقة التركيبة الكاملة أو تحميلها كـ PDF / Word.';
+          return;
+        }
+        try {
+          var bytes = decodeBase41(decodeURIComponent(hash));
+          var parsed = await inflateRawBytes(bytes);
+          currentData = parsed;
+          activeScaleMl = Math.max(1, Number(parsed[4]) || 1000);
+          renderDocument();
+        } catch (err) {
+          if (msg) msg.textContent = 'تعذر قراءة بيانات الرابط. يرجى إعادة مسح رمز الـ QR من الملصق.';
+        }
+      }
+
+      window.addEventListener('hashchange', loadFromHash);
+      loadFromHash();
+    })();
+  </script>
+</body>
+</html>

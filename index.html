@@ -47,6 +47,16 @@
       font-size: 12px;
       font-weight: 800;
       letter-spacing: 0.8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sync-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #10b981;
     }
     .actions {
       display: flex;
@@ -73,6 +83,7 @@
       transition: transform 0.1s ease, opacity 0.15s ease;
     }
     .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-pdf {
       background: linear-gradient(135deg, #d6ad60, #b68d40);
       color: #141318;
@@ -301,8 +312,105 @@
       border-radius: 10px;
       padding: 10px 12px;
       font-size: 12.5px;
-      line-height: 1.6;
+      line-height: 1.65;
       margin-top: 12px;
+      white-space: pre-wrap;
+    }
+    .mobile-editor {
+      margin-top: 18px;
+      border: 2px solid #dec28a;
+      background: #fdfaf3;
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .editor-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .editor-title {
+      font-size: 14px;
+      font-weight: 900;
+      color: #141318;
+    }
+    .status-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .st-btn {
+      flex: 1;
+      min-width: 105px;
+      border: 1.5px solid #d4d4d8;
+      background: #ffffff;
+      color: #27272a;
+      border-radius: 10px;
+      padding: 7px 8px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+    }
+    .st-btn.active {
+      border-color: #141318;
+      background: #141318;
+      color: #f4e3c1;
+    }
+    .quick-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+    .qtag {
+      border: 1px solid #dec28a;
+      background: #ffffff;
+      color: #7c5816;
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    textarea.note-input {
+      width: 100%;
+      min-height: 82px;
+      border: 1.5px solid #d4d4d8;
+      border-radius: 10px;
+      padding: 10px;
+      font-family: inherit;
+      font-size: 13.5px;
+      resize: vertical;
+      background: #ffffff;
+      color: #141318;
+    }
+    textarea.note-input:focus {
+      outline: none;
+      border-color: var(--gold);
+    }
+    .save-row {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .sync-msg {
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .pair-card {
+      text-align: center;
+      padding: 28px 16px;
+    }
+    .pair-icon {
+      font-size: 44px;
+      margin-bottom: 10px;
     }
     .footer {
       margin-top: 18px;
@@ -329,9 +437,12 @@
   </style>
 </head>
 <body>
-  <div class="toolbar no-print">
-    <div class="brand-pill">MAISON J PARFUMS · ATELIER DOCUMENT</div>
-    <div class="actions">
+  <div class="toolbar no-print" id="topToolbar">
+    <div class="brand-pill">
+      <span id="pairDot"></span>
+      <span>MAISON J PARFUMS · ATELIER DOCUMENT</span>
+    </div>
+    <div class="actions" id="docActions">
       <button type="button" class="btn btn-pdf" id="btnPdf">📄 حفظ / فتح كملف PDF</button>
       <button type="button" class="btn btn-word" id="btnWord">📝 تحميل ملف Word (.doc)</button>
     </div>
@@ -344,6 +455,39 @@
   <script>
     (function () {
       var A41 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ$*+-.';
+      var CREDS_KEY = 'mj_sync_creds_v1';
+      var QUEUE_KEY = 'mj_offline_queue_v1';
+      var GIST_FILE = 'maisonj-mobile-notes.json';
+
+      function getPairedCreds() {
+        try {
+          var raw = localStorage.getItem(CREDS_KEY);
+          if (!raw) return null;
+          var obj = JSON.parse(raw);
+          if (obj && obj.g && obj.t) return obj;
+        } catch (e) {}
+        return null;
+      }
+
+      function updatePairDot() {
+        var dot = document.getElementById('pairDot');
+        if (!dot) return;
+        if (getPairedCreds()) {
+          dot.className = 'sync-dot';
+          dot.title = 'الموبايل مربوط بالمزامنة السحابية مع الكمبيوتر';
+        } else {
+          dot.className = '';
+        }
+      }
+
+      function decodeBase64UrlUtf8(b64u) {
+        var b64 = b64u.replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4 !== 0) b64 += '=';
+        var bin = atob(b64);
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new TextDecoder().decode(bytes);
+      }
 
       function decodeBase41(str) {
         var clean = str.trim();
@@ -398,6 +542,15 @@
         return { arText: arText, dmy: dd + '/' + mm + '/' + yyyy };
       }
 
+      function formatNowStamp() {
+        var d = new Date();
+        var dd = String(d.getDate()).padStart(2, '0');
+        var mm = String(d.getMonth() + 1).padStart(2, '0');
+        var yyyy = d.getFullYear();
+        var timeStr = d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+        return dd + '/' + mm + '/' + yyyy + ' ' + timeStr;
+      }
+
       function esc(s) {
         return String(s == null ? '' : s)
           .replace(/&/g, '&amp;')
@@ -410,8 +563,159 @@
         return Number(n || 0).toFixed(dec == null ? 2 : dec);
       }
 
+      function statusLabelAr(st) {
+        if (st === 'ready') return '🧪 جاهزة للاختبار';
+        if (st === 'approved') return '⭐ ناجحة ومعتمدة للإنتاج';
+        if (st === 'archived') return '📁 مؤرشفة';
+        return '⏳ تحت التعتيق';
+      }
+
+      async function fetchGistInbox(creds) {
+        var r = await fetch('https://api.github.com/gists/' + creds.g, {
+          method: 'GET',
+          headers: {
+            'Accept': 'application/vnd.github+json',
+            'Authorization': 'Bearer ' + creds.t
+          },
+          cache: 'no-store'
+        });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        var data = await r.json();
+        var content = (data.files && data.files[GIST_FILE] && data.files[GIST_FILE].content) || '';
+        if (!content.trim()) return { updatedAt: new Date().toISOString(), entries: [], trialSnapshots: {} };
+        var parsed = JSON.parse(content);
+        return {
+          updatedAt: parsed.updatedAt || new Date().toISOString(),
+          entries: Array.isArray(parsed.entries) ? parsed.entries : [],
+          trialSnapshots: parsed.trialSnapshots || {}
+        };
+      }
+
+      async function patchGistInbox(creds, payload) {
+        var filesObj = {};
+        filesObj[GIST_FILE] = { content: JSON.stringify(payload, null, 2) };
+        var r = await fetch('https://api.github.com/gists/' + creds.g, {
+          method: 'PATCH',
+          headers: {
+            'Accept': 'application/vnd.github+json',
+            'Authorization': 'Bearer ' + creds.t,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ files: filesObj })
+        });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+      }
+
       var currentData = null;
       var activeScaleMl = 1000;
+      var liveEvalNote = '';
+      var liveTrialStatus = 'macerating';
+      var draftNoteText = '';
+      var syncFeedbackMsg = '';
+      var syncFeedbackColor = '#059669';
+      var isSavingCloud = false;
+
+      async function flushOfflineQueueAndRefreshSnapshot() {
+        var creds = getPairedCreds();
+        if (!creds || !currentData) return;
+        var codeKey = String(currentData[1] || '').toUpperCase();
+        try {
+          var inbox = await fetchGistInbox(creds);
+          var queued = [];
+          try { queued = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch (e) { queued = []; }
+
+          if (queued.length > 0) {
+            for (var i = 0; i < queued.length; i++) {
+              var qe = queued[i];
+              if (!inbox.entries.some(function (x) { return x.id === qe.id; })) {
+                inbox.entries.push(qe);
+              }
+            }
+            inbox.updatedAt = new Date().toISOString();
+            await patchGistInbox(creds, inbox);
+            localStorage.removeItem(QUEUE_KEY);
+          }
+
+          // Merge snapshot + any cloud entries for this trial so phone immediately shows full history!
+          var snap = inbox.trialSnapshots[codeKey];
+          var mergedNote = (snap && snap.evaluationNote) ? snap.evaluationNote : liveEvalNote;
+          var mergedStatus = (snap && snap.status) ? snap.status : liveTrialStatus;
+
+          for (var j = 0; j < inbox.entries.length; j++) {
+            var ent = inbox.entries[j];
+            if (String(ent.trialId || '').toUpperCase() === codeKey) {
+              if (ent.text) {
+                var line = '[' + ent.createdLabel + ' · 📱 موبايل]: ' + ent.text;
+                if (mergedNote.indexOf(line) === -1) {
+                  mergedNote = mergedNote ? (mergedNote + '\n' + line) : line;
+                }
+              }
+              if (ent.status) mergedStatus = ent.status;
+            }
+          }
+
+          if (mergedNote !== liveEvalNote || mergedStatus !== liveTrialStatus) {
+            liveEvalNote = mergedNote;
+            liveTrialStatus = mergedStatus;
+            renderDocument();
+          }
+        } catch (err) {
+          // Offline or temporary network issue; silently keep local data
+        }
+      }
+
+      async function saveMobileNoteAndSync() {
+        var creds = getPairedCreds();
+        if (!creds || !currentData || isSavingCloud) return;
+        var textClean = draftNoteText.trim();
+        var code = String(currentData[1] || 'TRL-001');
+        var name = String(currentData[2] || '');
+        var codeKey = code.toUpperCase();
+        var stamp = formatNowStamp();
+        var entry = {
+          id: 'mn-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+          trialId: code,
+          trialName: name,
+          text: textClean,
+          status: liveTrialStatus,
+          createdAt: new Date().toISOString(),
+          createdLabel: stamp
+        };
+
+        if (textClean) {
+          var newLine = '[' + stamp + ' · 📱 موبايل]: ' + textClean;
+          liveEvalNote = liveEvalNote ? (liveEvalNote + '\n' + newLine) : newLine;
+        }
+        draftNoteText = '';
+        isSavingCloud = true;
+        syncFeedbackMsg = '⏳ جاري الحفظ والمزامنة مع الكمبيوتر...';
+        syncFeedbackColor = '#b68d40';
+        renderDocument();
+
+        try {
+          var inbox = await fetchGistInbox(creds);
+          inbox.entries.push(entry);
+          inbox.trialSnapshots[codeKey] = {
+            evaluationNote: liveEvalNote,
+            status: liveTrialStatus,
+            updatedAt: entry.createdAt
+          };
+          inbox.updatedAt = entry.createdAt;
+          await patchGistInbox(creds, inbox);
+          syncFeedbackMsg = '✅ تم الحفظ والمزامنة! ستظهر وتُحفظ تلقائياً في برنامجك على الكمبيوتر.';
+          syncFeedbackColor = '#059669';
+        } catch (err) {
+          var q = [];
+          try { q = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch (e) { q = []; }
+          q.push(entry);
+          localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
+          syncFeedbackMsg = '📴 تم حفظ الملاحظة على موبايلك وستُرسل تلقائياً للكمبيوتر فور توفر الإنترنت.';
+          syncFeedbackColor = '#d97706';
+        } finally {
+          isSavingCloud = false;
+          renderDocument();
+        }
+      }
 
       function renderDocument() {
         var root = document.getElementById('docRoot');
@@ -424,7 +728,6 @@
         var macDays = Math.max(0, Number(currentData[6]) || 30);
         var alcName = currentData[7] || 'كحول العطور 96%';
         var origCost = Number(currentData[8]) || 0;
-        var evalNote = currentData[9] || '';
         var targetMatch = currentData[10] || '';
         var rawIngs = Array.isArray(currentData[11]) ? currentData[11] : [];
 
@@ -506,12 +809,54 @@
           return '<button type="button" class="pill ' + (activeScaleMl === v ? 'active' : '') + '" data-vol="' + v + '">' + lbl + '</button>';
         }).join('');
 
+        var paired = Boolean(getPairedCreds());
+        var editorHtml = '';
+        if (paired) {
+          var statuses = [
+            { id: 'macerating', label: '⏳ تحت التعتيق' },
+            { id: 'ready', label: '🧪 جاهزة للاختبار' },
+            { id: 'approved', label: '⭐ معتمدة للإنتاج' }
+          ];
+          var stBtns = statuses.map(function (s) {
+            return '<button type="button" class="st-btn ' + (liveTrialStatus === s.id ? 'active' : '') + '" data-st="' + s.id + '">' + s.label + '</button>';
+          }).join('');
+
+          var qtags = ['فوحان افتتاحي قوي', 'ثبات ممتاز على الجلد', 'تحتاج تهدئة كحول أسبوع', 'متجانسة وجاهزة للتعبئة', 'تحتاج لمسة هيديون'];
+          var qtagsHtml = qtags.map(function (qt) {
+            return '<button type="button" class="qtag" data-qt="' + esc(qt) + '">+ ' + esc(qt) + '</button>';
+          }).join('');
+
+          editorHtml =
+            '<div class="mobile-editor no-print">' +
+              '<div class="editor-head">' +
+                '<span class="editor-title">✍️ سجل ملاحظة تقييم من موبايلك (تُحفظ تلقائياً على الكمبيوتر)</span>' +
+                '<span style="font-size:11px;color:#059669;font-weight:800">🟢 متصل بمزامنة اللابتوب</span>' +
+              '</div>' +
+              '<div class="status-row">' + stBtns + '</div>' +
+              '<div class="quick-tags">' + qtagsHtml + '</div>' +
+              '<textarea id="mobileNoteTextarea" class="note-input" placeholder="اكتب انطباعك بعد التجربة أو الرش (مثلاً: بعد أسبوعين تعتيق الفوحان ممتاز وثابتة 12 ساعة)...">' + esc(draftNoteText) + '</textarea>' +
+              '<div class="save-row">' +
+                '<span class="sync-msg" style="color:' + syncFeedbackColor + '">' + esc(syncFeedbackMsg) + '</span>' +
+                '<button type="button" class="btn btn-pdf" id="btnSaveMobileNote" ' + (isSavingCloud ? 'disabled' : '') + ' style="flex:0 0 auto">' +
+                  (isSavingCloud ? '⏳ جاري المزامنة...' : '💾 حفظ ومزامنة مع الكمبيوتر') +
+                '</button>' +
+              '</div>' +
+            '</div>';
+        } else {
+          editorHtml =
+            '<div class="mobile-editor no-print" style="text-align:center">' +
+              '<div style="font-weight:900;font-size:13.5px;margin-bottom:4px">📱 هل تريد كتابة ملاحظات من موبايلك لتُحفظ تلقائياً على اللابتوب؟</div>' +
+              '<div style="font-size:12px;color:#52525b">افتح «دفتر التجارب» على الكمبيوتر واضغط زر <strong>«ربط الموبايل بالمزامنة»</strong> وامسح باركود الربط مرة واحدة فقط.</div>' +
+            '</div>';
+        }
+
         root.innerHTML =
           '<div class="header">' +
             '<div>' +
               '<div class="eyebrow">MAISON J PARFUMS · MASTER FORMULA SHEET</div>' +
               '<h1>' + esc(name) + '</h1>' +
-              '<span class="tier-badge">' + esc(tier.ar) + ' · ' + fmtNum(oilPct, 1) + '% زيت صافي</span>' +
+              '<span class="tier-badge">' + esc(tier.ar) + ' · ' + fmtNum(oilPct, 1) + '% زيت صافي</span> ' +
+              '<span class="tier-badge" style="background:#f4f4f5;border-color:#d4d4d8;color:#18181b">' + esc(statusLabelAr(liveTrialStatus)) + '</span>' +
             '</div>' +
             '<div class="code-box">' +
               '<span class="code-label">كود التركيبة بالبرنامج</span>' +
@@ -569,7 +914,9 @@
           '</table>' +
 
           (targetMatch ? '<div class="note-box"><strong>🎯 أقرب اتجاه عطري عالمي:</strong> ' + esc(targetMatch) + '</div>' : '') +
-          (evalNote ? '<div class="note-box"><strong>📝 ملاحظات العطّار والتقييم:</strong> ' + esc(evalNote) + '</div>' : '') +
+          '<div class="note-box"><strong>📝 سجل ملاحظات العطّار والتقييم:</strong>\n' + (liveEvalNote ? esc(liveEvalNote) : 'لا توجد ملاحظات مسجّلة بعد.') + '</div>' +
+
+          editorHtml +
 
           '<div class="footer">' +
             '<span>Maison J Parfums · Atelier Master Archive</span>' +
@@ -586,6 +933,42 @@
             }
           });
         }
+
+        var ta = document.getElementById('mobileNoteTextarea');
+        if (ta) {
+          ta.addEventListener('input', function (ev) {
+            draftNoteText = ev.target.value;
+          });
+        }
+
+        var stButtons = root.querySelectorAll('.st-btn');
+        for (var k = 0; k < stButtons.length; k++) {
+          stButtons[k].addEventListener('click', function (ev) {
+            var nextSt = ev.currentTarget.getAttribute('data-st');
+            if (nextSt) {
+              liveTrialStatus = nextSt;
+              renderDocument();
+            }
+          });
+        }
+
+        var qtButtons = root.querySelectorAll('.qtag');
+        for (var q = 0; q < qtButtons.length; q++) {
+          qtButtons[q].addEventListener('click', function (ev) {
+            var tagTxt = ev.currentTarget.getAttribute('data-qt') || '';
+            if (tagTxt) {
+              draftNoteText = draftNoteText.trim() ? (draftNoteText.trim() + ' — ' + tagTxt) : tagTxt;
+              renderDocument();
+              var nextTa = document.getElementById('mobileNoteTextarea');
+              if (nextTa) nextTa.focus();
+            }
+          });
+        }
+
+        var saveBtn = document.getElementById('btnSaveMobileNote');
+        if (saveBtn) {
+          saveBtn.addEventListener('click', saveMobileNoteAndSync);
+        }
       }
 
       document.getElementById('btnPdf').addEventListener('click', function () {
@@ -596,7 +979,11 @@
         if (!currentData) return;
         var code = currentData[1] || 'TRL-001';
         var name = currentData[2] || 'Formula';
-        var sheetHtml = document.getElementById('docRoot').innerHTML;
+        var clone = document.getElementById('docRoot').cloneNode(true);
+        var noPrints = clone.querySelectorAll('.no-print');
+        for (var i = 0; i < noPrints.length; i++) {
+          noPrints[i].parentNode.removeChild(noPrints[i]);
+        }
         var wordDoc =
           '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40" dir="rtl" lang="ar">' +
           '<head><meta charset="utf-8"><title>' + esc(code + ' - ' + name) + '</title>' +
@@ -606,11 +993,9 @@
           'table{width:100%;border-collapse:collapse;margin:10px 0 18px;}' +
           'th,td{border:1px solid #888888;padding:6px 8px;text-align:right;font-size:10.5pt;}' +
           'th{background:#eeeeee;font-weight:bold;}' +
-          '.no-print{display:none;}' +
-          '.kpi-grid{margin:10px 0;}' +
           '.kpi{border:1px solid #cccccc;padding:6px 8px;margin-bottom:6px;}' +
-          '.mac-box,.note-box{border:1px solid #aaaaaa;padding:8px;margin:10px 0;background:#f9f9f9;}' +
-          '</style></head><body>' + sheetHtml + '</body></html>';
+          '.mac-box,.note-box{border:1px solid #aaaaaa;padding:8px;margin:10px 0;background:#f9f9f9;white-space:pre-wrap;}' +
+          '</style></head><body>' + clone.innerHTML + '</body></html>';
 
         var blob = new Blob(['\ufeff', wordDoc], { type: 'application/msword;charset=utf-8' });
         var url = URL.createObjectURL(blob);
@@ -625,11 +1010,61 @@
         }, 400);
       });
 
+      async function handlePairingHash(pairPayload) {
+        var root = document.getElementById('docRoot');
+        var actions = document.getElementById('docActions');
+        if (actions) actions.style.display = 'none';
+        try {
+          var jsonStr = decodeBase64UrlUtf8(pairPayload.trim());
+          var creds = JSON.parse(jsonStr);
+          if (!creds || !creds.g || !creds.t) throw new Error('Invalid pairing payload');
+
+          localStorage.setItem(CREDS_KEY, JSON.stringify({ g: creds.g, t: creds.t, pairedAt: new Date().toISOString() }));
+          // Strip secret from URL bar immediately so it never stays in browser history!
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState(null, '', window.location.pathname);
+          }
+          updatePairDot();
+
+          // Quick test read of private Gist
+          await fetchGistInbox(creds);
+
+          root.innerHTML =
+            '<div class="pair-card">' +
+              '<div class="pair-icon">✅📱</div>' +
+              '<h1 style="color:#059669">تم ربط موبايلك بكمبيوتر Maison J بنجاح!</h1>' +
+              '<p style="font-size:14px;color:#3f3f46;line-height:1.7;max-width:480px;margin:10px auto">' +
+                'تم حفظ الربط المشفّر في متصفح موبايلك للأبد (تحتاج هذه الخطوة <strong>مرة واحدة فقط</strong>).<br><br>' +
+                'الآن امسح رمز الـ <strong>QR</strong> المطبوع على أي زجاجة عطر، واكتب ملاحظاتك أو غيّر حالة التعتيق من الموبايل، وستُسجّل وتُحفظ <strong>تلقائياً على اللابتوب</strong> (حتى لو اللابتوب مغلق وقت كتابتها!).' +
+              '</p>' +
+            '</div>';
+        } catch (err) {
+          root.innerHTML =
+            '<div class="pair-card">' +
+              '<div class="pair-icon">⚠️</div>' +
+              '<h1 style="color:#dc2626">تعذر إتمام ربط الموبايل</h1>' +
+              '<p style="font-size:13.5px;color:#52525b">يرجى إعادة مسح باركود الربط من شاشة الكمبيوتر والتأكد من اتصال الموبايل بالإنترنت.</p>' +
+            '</div>';
+        }
+      }
+
       async function loadFromHash() {
+        updatePairDot();
         var hash = (window.location.hash || '').replace(/^#/, '');
+        var actions = document.getElementById('docActions');
+        if (hash.indexOf('PAIR:') === 0) {
+          await handlePairingHash(hash.slice(5));
+          return;
+        }
+        if (actions) actions.style.display = '';
         var msg = document.getElementById('statusMsg');
         if (!hash) {
-          if (msg) msg.textContent = 'امسح رمز الـ QR الخاص بأي تركيبة من برنامج Maison J Parfums لعرض وثيقة التركيبة الكاملة أو تحميلها كـ PDF / Word.';
+          var isPaired = Boolean(getPairedCreds());
+          if (msg) {
+            msg.innerHTML = isPaired
+              ? '🟢 <strong>موبايلك مربوط وجاهز!</strong><br><br>امسح الآن رمز الـ QR الموجود على أي زجاجة عطر لعرض الوثيقة الكاملة وكتابة ملاحظاتك.'
+              : 'امسح رمز الـ QR الخاص بأي تركيبة من برنامج Maison J Parfums لعرض وثيقة التركيبة الكاملة أو تحميلها كـ PDF / Word.';
+          }
           return;
         }
         try {
@@ -637,7 +1072,12 @@
           var parsed = await inflateRawBytes(bytes);
           currentData = parsed;
           activeScaleMl = Math.max(1, Number(parsed[4]) || 1000);
+          liveEvalNote = String(parsed[9] || '');
+          liveTrialStatus = 'macerating';
+          draftNoteText = '';
+          syncFeedbackMsg = '';
           renderDocument();
+          flushOfflineQueueAndRefreshSnapshot();
         } catch (err) {
           if (msg) msg.textContent = 'تعذر قراءة بيانات الرابط. يرجى إعادة مسح رمز الـ QR من الملصق.';
         }

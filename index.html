@@ -92,6 +92,14 @@
       background: #2563eb;
       color: #ffffff;
     }
+    .btn-lock {
+      flex: 0 0 auto;
+      background: #27272a;
+      color: #e4e4e7;
+      border: 1px solid #3f3f46;
+      padding: 10px 11px;
+      font-size: 12px;
+    }
     .sheet {
       max-width: 760px;
       margin: 0 auto;
@@ -102,6 +110,61 @@
     }
     @media (min-width: 640px) {
       .sheet { padding: 28px 32px; }
+    }
+    .lock-card {
+      max-width: 420px;
+      margin: 12px auto;
+      text-align: center;
+      padding: 18px 8px;
+    }
+    .lock-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 60px;
+      height: 60px;
+      border-radius: 18px;
+      background: #141318;
+      color: #f4e3c1;
+      font-size: 28px;
+      margin-bottom: 12px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.18);
+    }
+    .pin-input {
+      width: 100%;
+      border: 2px solid #d4d4d8;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 20px;
+      font-weight: 900;
+      text-align: center;
+      letter-spacing: 4px;
+      color: #141318;
+      background: #fafafa;
+      margin-top: 10px;
+      direction: ltr;
+    }
+    .pin-input:focus {
+      outline: none;
+      border-color: var(--gold);
+      background: #ffffff;
+    }
+    .rem-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      margin: 12px 0;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #3f3f46;
+      cursor: pointer;
+    }
+    .err-msg {
+      color: #dc2626;
+      font-size: 12.5px;
+      font-weight: 800;
+      margin-top: 8px;
     }
     .header {
       display: flex;
@@ -440,26 +503,32 @@
   <div class="toolbar no-print" id="topToolbar">
     <div class="brand-pill">
       <span id="pairDot"></span>
-      <span>MAISON J PARFUMS · ATELIER DOCUMENT</span>
+      <span>MAISON J PARFUMS · ATELIER VAULT</span>
     </div>
-    <div class="actions" id="docActions">
-      <button type="button" class="btn btn-pdf" id="btnPdf">📄 حفظ / فتح كملف PDF</button>
-      <button type="button" class="btn btn-word" id="btnWord">📝 تحميل ملف Word (.doc)</button>
+    <div class="actions" id="docActions" style="display:none">
+      <button type="button" class="btn btn-pdf" id="btnPdf">📄 حفظ / فتح PDF</button>
+      <button type="button" class="btn btn-word" id="btnWord">📝 تحميل Word</button>
+      <button type="button" class="btn btn-lock" id="btnLockDevice" title="قفل الجهاز ومسح الـ PIN المحفوظ">🔒 قفل</button>
     </div>
   </div>
 
   <div class="sheet" id="docRoot">
-    <div class="empty-state" id="statusMsg">جاري فتح وثيقة التركيبة...</div>
+    <div class="empty-state" id="statusMsg">جاري فحص التشفير وفتح الوثيقة...</div>
   </div>
 
   <script>
     (function () {
       var A41 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ$*+-.';
       var CREDS_KEY = 'mj_sync_creds_v1';
+      var PIN_KEY = 'mj_saved_pin_v1';
       var QUEUE_KEY = 'mj_offline_queue_v1';
       var GIST_FILE = 'maisonj-mobile-notes.json';
 
+      var sessionPin = '';
+      var sessionCreds = null;
+
       function getPairedCreds() {
+        if (sessionCreds && sessionCreds.g && sessionCreds.t) return sessionCreds;
         try {
           var raw = localStorage.getItem(CREDS_KEY);
           if (!raw) return null;
@@ -469,24 +538,37 @@
         return null;
       }
 
+      function getSavedPin() {
+        if (sessionPin) return sessionPin;
+        try {
+          return localStorage.getItem(PIN_KEY) || '';
+        } catch (e) {
+          return '';
+        }
+      }
+
       function updatePairDot() {
         var dot = document.getElementById('pairDot');
         if (!dot) return;
         if (getPairedCreds()) {
           dot.className = 'sync-dot';
-          dot.title = 'الموبايل مربوط بالمزامنة السحابية مع الكمبيوتر';
+          dot.title = 'متصل بمزامنة اللابتوب السحابية';
         } else {
           dot.className = '';
         }
       }
 
+      function base64ToBytes(b64) {
+        var bin = atob(b64);
+        var arr = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        return arr;
+      }
+
       function decodeBase64UrlUtf8(b64u) {
         var b64 = b64u.replace(/-/g, '+').replace(/_/g, '/');
         while (b64.length % 4 !== 0) b64 += '=';
-        var bin = atob(b64);
-        var bytes = new Uint8Array(bin.length);
-        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        return new TextDecoder().decode(bytes);
+        return new TextDecoder().decode(base64ToBytes(b64));
       }
 
       function decodeBase41(str) {
@@ -509,6 +591,146 @@
           }
         }
         return new Uint8Array(out);
+      }
+
+      /* --- RFC 8439 ChaCha20 Stream Cipher + 16-bit MAC Verification --- */
+      function rotl32(v, c) {
+        return ((v << c) | (v >>> (32 - c))) >>> 0;
+      }
+      function quarterRound(st, a, b, c, d) {
+        st[a] = (st[a] + st[b]) >>> 0;
+        st[d] = rotl32(st[d] ^ st[a], 16);
+        st[c] = (st[c] + st[d]) >>> 0;
+        st[b] = rotl32(st[b] ^ st[c], 12);
+        st[a] = (st[a] + st[b]) >>> 0;
+        st[d] = rotl32(st[d] ^ st[a], 8);
+        st[c] = (st[c] + st[d]) >>> 0;
+        st[b] = rotl32(st[b] ^ st[c], 7);
+      }
+      function chacha20Block(key8, counter, nonce3) {
+        var st = new Uint32Array(16);
+        st[0] = 0x61707865; st[1] = 0x3320646e; st[2] = 0x79622d32; st[3] = 0x6b206574;
+        for (var i = 0; i < 8; i++) st[4 + i] = key8[i];
+        st[12] = counter >>> 0; st[13] = nonce3[0]; st[14] = nonce3[1]; st[15] = nonce3[2];
+        var w = new Uint32Array(st);
+        for (var r = 0; r < 10; r++) {
+          quarterRound(w, 0, 4, 8, 12); quarterRound(w, 1, 5, 9, 13);
+          quarterRound(w, 2, 6, 10, 14); quarterRound(w, 3, 7, 11, 15);
+          quarterRound(w, 0, 5, 10, 15); quarterRound(w, 1, 6, 11, 12);
+          quarterRound(w, 2, 7, 8, 13); quarterRound(w, 3, 4, 9, 14);
+        }
+        var out = new Uint8Array(64);
+        for (var j = 0; j < 16; j++) {
+          var val = (w[j] + st[j]) >>> 0;
+          out[j * 4] = val & 255;
+          out[j * 4 + 1] = (val >>> 8) & 255;
+          out[j * 4 + 2] = (val >>> 16) & 255;
+          out[j * 4 + 3] = (val >>> 24) & 255;
+        }
+        return out;
+      }
+      function deriveKeyFromPin(pin, salt4) {
+        var pinBytes = new TextEncoder().encode(pin.trim());
+        var acc = new Uint32Array([
+          0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+          0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
+        ]);
+        var saltWord = ((salt4[0] | (salt4[1] << 8) | (salt4[2] << 16) | (salt4[3] << 24)) >>> 0) ^ 0x9e3779b9;
+        acc[0] = (acc[0] ^ saltWord) >>> 0;
+        acc[4] = (acc[4] + saltWord) >>> 0;
+        for (var round = 0; round < 512; round++) {
+          var b = pinBytes.length > 0 ? pinBytes[round % pinBytes.length] : 0;
+          var idx = round & 7;
+          acc[idx] = (acc[idx] + b + Math.imul(round + 1, 0x85ebca6b)) >>> 0;
+          quarterRound(acc, 0, 2, 4, 6);
+          quarterRound(acc, 1, 3, 5, 7);
+        }
+        return acc;
+      }
+      function computeTag16(plain, authKeyBlock) {
+        var h1 = 0x811c9dc5;
+        var h2 = 0x01000193;
+        for (var i = 0; i < 16; i++) {
+          h1 = Math.imul(h1 ^ authKeyBlock[i], 0x01000193) >>> 0;
+          h2 = Math.imul(h2 ^ authKeyBlock[16 + i], 0x85ebca6b) >>> 0;
+        }
+        for (var j = 0; j < plain.length; j++) {
+          h1 = Math.imul(h1 ^ plain[j], 0x01000193) >>> 0;
+          h2 = (Math.imul(h2 + plain[j], 0xc2b2ae35) ^ (h1 >>> 13)) >>> 0;
+        }
+        var combined = (h1 ^ h2) >>> 0;
+        return [combined & 255, (combined >>> 8) & 255];
+      }
+      function tryDecryptPacketWithPin(packet, pin) {
+        if (!pin || packet.length <= 6) return null;
+        var salt4 = packet.slice(0, 4);
+        var expectedT0 = packet[4];
+        var expectedT1 = packet[5];
+        var cipherLen = packet.length - 6;
+        var sh = (salt4[0] | (salt4[1] << 8) | (salt4[2] << 16) | (salt4[3] << 24)) >>> 0;
+        var key8 = deriveKeyFromPin(pin, salt4);
+        var nonce3 = new Uint32Array([sh, (sh ^ 0xa5a5a5a5) >>> 0, 0x4d4a5031]);
+
+        var plain = new Uint8Array(cipherLen);
+        var offset = 0;
+        var counter = 1;
+        while (offset < cipherLen) {
+          var ks = chacha20Block(key8, counter++, nonce3);
+          var chunk = Math.min(64, cipherLen - offset);
+          for (var i = 0; i < chunk; i++) {
+            plain[offset + i] = packet[6 + offset + i] ^ ks[i];
+          }
+          offset += chunk;
+        }
+        var authBlock = chacha20Block(key8, 0, nonce3);
+        var tag = computeTag16(plain, authBlock);
+        if (tag[0] !== expectedT0 || tag[1] !== expectedT1) return null;
+        return plain;
+      }
+
+      /* --- WebCrypto AES-256-GCM + PBKDF2-SHA256 Vault Unlock (enables Note Sync on ANY Tablet/Phone via PIN!) --- */
+      async function unlockSyncVaultWithPin(pin, rememberDevice) {
+        try {
+          var r = await fetch('./vault.json?t=' + Date.now(), { cache: 'no-store' });
+          if (!r.ok) return false;
+          var v = await r.json();
+          if (!v || !v.salt || !v.iv || !v.ct) return false;
+
+          var saltBytes = base64ToBytes(v.salt);
+          var ivBytes = base64ToBytes(v.iv);
+          var ctBytes = base64ToBytes(v.ct);
+          var baseKey = await window.crypto.subtle.importKey(
+            'raw',
+            new TextEncoder().encode(pin.trim()),
+            { name: 'PBKDF2' },
+            false,
+            ['deriveKey']
+          );
+          var aesKey = await window.crypto.subtle.deriveKey(
+            { name: 'PBKDF2', salt: saltBytes, iterations: Number(v.iter) || 100000, hash: 'SHA-256' },
+            baseKey,
+            { name: 'AES-GCM', length: 256 },
+            false,
+            ['decrypt']
+          );
+          var decBuf = await window.crypto.subtle.decrypt(
+            { name: 'AES-GCM', iv: ivBytes },
+            aesKey,
+            ctBytes
+          );
+          var creds = JSON.parse(new TextDecoder().decode(new Uint8Array(decBuf)));
+          if (creds && creds.g && creds.t) {
+            sessionCreds = creds;
+            if (rememberDevice) {
+              localStorage.setItem(CREDS_KEY, JSON.stringify({ g: creds.g, t: creds.t, pairedAt: new Date().toISOString() }));
+            }
+            updatePairDot();
+            return true;
+          }
+        } catch (e) {
+          // Vault either not published yet or different PIN than current cloud vault
+        }
+        return false;
       }
 
       async function inflateRawBytes(bytes) {
@@ -617,6 +839,10 @@
 
       async function flushOfflineQueueAndRefreshSnapshot() {
         var creds = getPairedCreds();
+        if (!creds && getSavedPin()) {
+          await unlockSyncVaultWithPin(getSavedPin(), Boolean(localStorage.getItem(PIN_KEY)));
+          creds = getPairedCreds();
+        }
         if (!creds || !currentData) return;
         var codeKey = String(currentData[1] || '').toUpperCase();
         try {
@@ -636,7 +862,6 @@
             localStorage.removeItem(QUEUE_KEY);
           }
 
-          // Merge snapshot + any cloud entries for this trial so phone immediately shows full history!
           var snap = inbox.trialSnapshots[codeKey];
           var mergedNote = (snap && snap.evaluationNote) ? snap.evaluationNote : liveEvalNote;
           var mergedStatus = (snap && snap.status) ? snap.status : liveTrialStatus;
@@ -654,18 +879,18 @@
             }
           }
 
-          if (mergedNote !== liveEvalNote || mergedStatus !== liveTrialStatus) {
-            liveEvalNote = mergedNote;
-            liveTrialStatus = mergedStatus;
-            renderDocument();
-          }
-        } catch (err) {
-          // Offline or temporary network issue; silently keep local data
-        }
+          liveEvalNote = mergedNote;
+          liveTrialStatus = mergedStatus;
+          renderDocument();
+        } catch (err) {}
       }
 
       async function saveMobileNoteAndSync() {
         var creds = getPairedCreds();
+        if (!creds && getSavedPin()) {
+          await unlockSyncVaultWithPin(getSavedPin(), Boolean(localStorage.getItem(PIN_KEY)));
+          creds = getPairedCreds();
+        }
         if (!creds || !currentData || isSavingCloud) return;
         var textClean = draftNoteText.trim();
         var code = String(currentData[1] || 'TRL-001');
@@ -709,12 +934,77 @@
           try { q = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch (e) { q = []; }
           q.push(entry);
           localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
-          syncFeedbackMsg = '📴 تم حفظ الملاحظة على موبايلك وستُرسل تلقائياً للكمبيوتر فور توفر الإنترنت.';
+          syncFeedbackMsg = '📴 تم حفظ الملاحظة محلياً وستُرسل تلقائياً للكمبيوتر فور توفر الإنترنت.';
           syncFeedbackColor = '#d97706';
         } finally {
           isSavingCloud = false;
           renderDocument();
         }
+      }
+
+      function renderPinLockScreen(encryptedPacket, errText) {
+        var root = document.getElementById('docRoot');
+        var actions = document.getElementById('docActions');
+        if (actions) actions.style.display = 'none';
+
+        root.innerHTML =
+          '<div class="lock-card">' +
+            '<div class="lock-badge">🔒</div>' +
+            '<div class="eyebrow">MAISON J PARFUMS · ENCRYPTED FORMULA</div>' +
+            '<h1 style="font-size:20px;margin-top:6px">وثيقة تركيبة مشفّرة برمز سري</h1>' +
+            '<p style="font-size:13px;color:#52525b;line-height:1.6;margin:6px 0 12px">' +
+              'أدخل الرمز السري (PIN) الخاص بـ <strong>Maison J</strong> لفك تشفير الخلطة وتفعيل كتابة ومزامنة الملاحظات على هذا الجهاز (موبايل أو تابلت).' +
+            '</p>' +
+            '<form id="pinUnlockForm">' +
+              '<input type="password" id="pinField" class="pin-input" placeholder="••••" autocomplete="current-password" autofocus />' +
+              (errText ? '<div class="err-msg">' + esc(errText) + '</div>' : '') +
+              '<label class="rem-row">' +
+                '<input type="checkbox" id="remDeviceChk" checked style="width:16px;height:16px;accent-color:#b68d40" />' +
+                '<span>تذكّر هذا الجهاز (فتح فوري تلقائي في المرات القادمة)</span>' +
+              '</label>' +
+              '<button type="submit" class="btn btn-pdf" style="width:100%;padding:12px;font-size:14px">🔓 فك التشفير وفتح الخلطة</button>' +
+            '</form>' +
+          '</div>';
+
+        var form = document.getElementById('pinUnlockForm');
+        var inp = document.getElementById('pinField');
+        if (inp) setTimeout(function () { inp.focus(); }, 60);
+
+        form.addEventListener('submit', async function (ev) {
+          ev.preventDefault();
+          var enteredPin = (inp && inp.value ? inp.value : '').trim();
+          var remember = Boolean(document.getElementById('remDeviceChk') && document.getElementById('remDeviceChk').checked);
+          var decryptedCompressed = tryDecryptPacketWithPin(encryptedPacket, enteredPin);
+          if (!decryptedCompressed) {
+            renderPinLockScreen(encryptedPacket, '❌ الرمز السري (PIN) غير صحيح — يرجى المحاولة مرة أخرى.');
+            return;
+          }
+          try {
+            var parsed = await inflateRawBytes(decryptedCompressed);
+            sessionPin = enteredPin;
+            if (remember) {
+              localStorage.setItem(PIN_KEY, enteredPin);
+            }
+            // Unlock cloud note sync on this Tablet/Phone automatically using the exact same PIN!
+            await unlockSyncVaultWithPin(enteredPin, remember);
+            openParsedFormula(parsed);
+          } catch (e) {
+            renderPinLockScreen(encryptedPacket, '❌ الرمز السري (PIN) غير صحيح.');
+          }
+        });
+      }
+
+      function openParsedFormula(parsed) {
+        var actions = document.getElementById('docActions');
+        if (actions) actions.style.display = '';
+        currentData = parsed;
+        activeScaleMl = Math.max(1, Number(parsed[4]) || 1000);
+        liveEvalNote = String(parsed[9] || '');
+        liveTrialStatus = 'macerating';
+        draftNoteText = '';
+        syncFeedbackMsg = '';
+        renderDocument();
+        flushOfflineQueueAndRefreshSnapshot();
       }
 
       function renderDocument() {
@@ -829,12 +1119,12 @@
           editorHtml =
             '<div class="mobile-editor no-print">' +
               '<div class="editor-head">' +
-                '<span class="editor-title">✍️ سجل ملاحظة تقييم من موبايلك (تُحفظ تلقائياً على الكمبيوتر)</span>' +
-                '<span style="font-size:11px;color:#059669;font-weight:800">🟢 متصل بمزامنة اللابتوب</span>' +
+                '<span class="editor-title">✍️ سجل ملاحظة تقييم من هذا الجهاز (تُحفظ تلقائياً على الكمبيوتر)</span>' +
+                '<span style="font-size:11px;color:#059669;font-weight:800">🟢 المزامنة السحابية مفعّلة</span>' +
               '</div>' +
               '<div class="status-row">' + stBtns + '</div>' +
               '<div class="quick-tags">' + qtagsHtml + '</div>' +
-              '<textarea id="mobileNoteTextarea" class="note-input" placeholder="اكتب انطباعك بعد التجربة أو الرش (مثلاً: بعد أسبوعين تعتيق الفوحان ممتاز وثابتة 12 ساعة)...">' + esc(draftNoteText) + '</textarea>' +
+              '<textarea id="mobileNoteTextarea" class="note-input" placeholder="اكتب انطباعك بعد التجربة أو الرش...">' + esc(draftNoteText) + '</textarea>' +
               '<div class="save-row">' +
                 '<span class="sync-msg" style="color:' + syncFeedbackColor + '">' + esc(syncFeedbackMsg) + '</span>' +
                 '<button type="button" class="btn btn-pdf" id="btnSaveMobileNote" ' + (isSavingCloud ? 'disabled' : '') + ' style="flex:0 0 auto">' +
@@ -845,8 +1135,8 @@
         } else {
           editorHtml =
             '<div class="mobile-editor no-print" style="text-align:center">' +
-              '<div style="font-weight:900;font-size:13.5px;margin-bottom:4px">📱 هل تريد كتابة ملاحظات من موبايلك لتُحفظ تلقائياً على اللابتوب؟</div>' +
-              '<div style="font-size:12px;color:#52525b">افتح «دفتر التجارب» على الكمبيوتر واضغط زر <strong>«ربط الموبايل بالمزامنة»</strong> وامسح باركود الربط مرة واحدة فقط.</div>' +
+              '<div style="font-weight:900;font-size:13.5px;margin-bottom:4px">📱 لتفعيل كتابة الملاحظات على هذا الجهاز</div>' +
+              '<div style="font-size:12px;color:#52525b">اضغط زر <strong>🔒 قفل</strong> أعلى الصفحة ثم أدخل الرمز السري (PIN) لتفعيل المزامنة السحابية فوراً.</div>' +
             '</div>';
         }
 
@@ -919,7 +1209,7 @@
           editorHtml +
 
           '<div class="footer">' +
-            '<span>Maison J Parfums · Atelier Master Archive</span>' +
+            '<span>Maison J Parfums · Atelier Encrypted Archive</span>' +
             '<span>كود المرجع في البرنامج: <strong>' + esc(code) + '</strong></span>' +
           '</div>';
 
@@ -975,6 +1265,17 @@
         window.print();
       });
 
+      document.getElementById('btnLockDevice').addEventListener('click', function () {
+        sessionPin = '';
+        sessionCreds = null;
+        try {
+          localStorage.removeItem(PIN_KEY);
+          localStorage.removeItem(CREDS_KEY);
+        } catch (e) {}
+        updatePairDot();
+        loadFromHash();
+      });
+
       document.getElementById('btnWord').addEventListener('click', function () {
         if (!currentData) return;
         var code = currentData[1] || 'TRL-001';
@@ -1020,30 +1321,30 @@
           if (!creds || !creds.g || !creds.t) throw new Error('Invalid pairing payload');
 
           localStorage.setItem(CREDS_KEY, JSON.stringify({ g: creds.g, t: creds.t, pairedAt: new Date().toISOString() }));
-          // Strip secret from URL bar immediately so it never stays in browser history!
+          if (creds.p) {
+            localStorage.setItem(PIN_KEY, String(creds.p));
+          }
           if (window.history && window.history.replaceState) {
             window.history.replaceState(null, '', window.location.pathname);
           }
           updatePairDot();
-
-          // Quick test read of private Gist
           await fetchGistInbox(creds);
 
           root.innerHTML =
             '<div class="pair-card">' +
-              '<div class="pair-icon">✅📱</div>' +
-              '<h1 style="color:#059669">تم ربط موبايلك بكمبيوتر Maison J بنجاح!</h1>' +
+              '<div class="pair-icon">✅🔒</div>' +
+              '<h1 style="color:#059669">تم ربط جهازك وتفعيل فك التشفير التلقائي!</h1>' +
               '<p style="font-size:14px;color:#3f3f46;line-height:1.7;max-width:480px;margin:10px auto">' +
-                'تم حفظ الربط المشفّر في متصفح موبايلك للأبد (تحتاج هذه الخطوة <strong>مرة واحدة فقط</strong>).<br><br>' +
-                'الآن امسح رمز الـ <strong>QR</strong> المطبوع على أي زجاجة عطر، واكتب ملاحظاتك أو غيّر حالة التعتيق من الموبايل، وستُسجّل وتُحفظ <strong>تلقائياً على اللابتوب</strong> (حتى لو اللابتوب مغلق وقت كتابتها!).' +
+                'سيفتح هذا الجهاز خلطاتك المشفّرة <strong>تلقائياً فوراً</strong> بدون طلب الـ PIN كل مرة، بينما يظل أي جهاز غريب مقفولاً تماماً.<br><br>' +
+                'وإذا دخلت من <strong>التابلت</strong> أو أي جهاز آخر، بمجرد إدخال الـ PIN الخاص بك سيفتح الخلطة ويفعّل تسجيل الملاحظات تلقائياً أيضاً!' +
               '</p>' +
             '</div>';
         } catch (err) {
           root.innerHTML =
             '<div class="pair-card">' +
               '<div class="pair-icon">⚠️</div>' +
-              '<h1 style="color:#dc2626">تعذر إتمام ربط الموبايل</h1>' +
-              '<p style="font-size:13.5px;color:#52525b">يرجى إعادة مسح باركود الربط من شاشة الكمبيوتر والتأكد من اتصال الموبايل بالإنترنت.</p>' +
+              '<h1 style="color:#dc2626">تعذر إتمام ربط الجهاز</h1>' +
+              '<p style="font-size:13.5px;color:#52525b">يرجى إعادة مسح باركود الربط من شاشة الكمبيوتر.</p>' +
             '</div>';
         }
       }
@@ -1056,28 +1357,41 @@
           await handlePairingHash(hash.slice(5));
           return;
         }
-        if (actions) actions.style.display = '';
         var msg = document.getElementById('statusMsg');
         if (!hash) {
+          if (actions) actions.style.display = 'none';
           var isPaired = Boolean(getPairedCreds());
           if (msg) {
             msg.innerHTML = isPaired
-              ? '🟢 <strong>موبايلك مربوط وجاهز!</strong><br><br>امسح الآن رمز الـ QR الموجود على أي زجاجة عطر لعرض الوثيقة الكاملة وكتابة ملاحظاتك.'
-              : 'امسح رمز الـ QR الخاص بأي تركيبة من برنامج Maison J Parfums لعرض وثيقة التركيبة الكاملة أو تحميلها كـ PDF / Word.';
+              ? '🟢🔒 <strong>جهازك مربوط ومصرح له بفك التشفير تلقائياً!</strong><br><br>امسح الآن رمز الـ QR من على أي زجاجة عطر.'
+              : '🔒 <strong>Maison J Parfums · Encrypted Formula Vault</strong><br><br>امسح رمز الـ QR المشفّر الخاص بأي تركيبة وأدخل الرمز السري (PIN) لعرض الوثيقة أو تسجيل الملاحظات.';
           }
           return;
         }
         try {
-          var bytes = decodeBase41(decodeURIComponent(hash));
+          var cleanHash = decodeURIComponent(hash);
+          if (cleanHash.indexOf('P.') === 0) {
+            var encPacket = decodeBase41(cleanHash.slice(2));
+            var savedPin = getSavedPin();
+            if (savedPin) {
+              var autoDec = tryDecryptPacketWithPin(encPacket, savedPin);
+              if (autoDec) {
+                var parsedAuto = await inflateRawBytes(autoDec);
+                if (!getPairedCreds()) {
+                  await unlockSyncVaultWithPin(savedPin, true);
+                }
+                openParsedFormula(parsedAuto);
+                return;
+              }
+            }
+            renderPinLockScreen(encPacket, '');
+            return;
+          }
+
+          // Backward-compatible unencrypted QR
+          var bytes = decodeBase41(cleanHash);
           var parsed = await inflateRawBytes(bytes);
-          currentData = parsed;
-          activeScaleMl = Math.max(1, Number(parsed[4]) || 1000);
-          liveEvalNote = String(parsed[9] || '');
-          liveTrialStatus = 'macerating';
-          draftNoteText = '';
-          syncFeedbackMsg = '';
-          renderDocument();
-          flushOfflineQueueAndRefreshSnapshot();
+          openParsedFormula(parsed);
         } catch (err) {
           if (msg) msg.textContent = 'تعذر قراءة بيانات الرابط. يرجى إعادة مسح رمز الـ QR من الملصق.';
         }

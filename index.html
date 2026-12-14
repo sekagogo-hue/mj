@@ -1404,7 +1404,11 @@
                       targetUrl = freshInbox.liveTunnelUrl;
                     }
                   } catch (err) {}
-                  window.location.href = targetUrl;
+                  var savedP = getSavedPin();
+                  var finalTarget = savedP
+                    ? (targetUrl.replace(/\/+$/, '') + '/#mjpin=' + encodeURIComponent(savedP))
+                    : targetUrl;
+                  window.location.href = finalTarget;
                 });
               }
               return;

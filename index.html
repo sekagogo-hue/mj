@@ -809,7 +809,9 @@
         return {
           updatedAt: parsed.updatedAt || new Date().toISOString(),
           entries: Array.isArray(parsed.entries) ? parsed.entries : [],
-          trialSnapshots: parsed.trialSnapshots || {}
+          trialSnapshots: parsed.trialSnapshots || {},
+          liveTunnelUrl: parsed.liveTunnelUrl || '',
+          liveTunnelUpdatedAt: parsed.liveTunnelUpdatedAt || ''
         };
       }
 
@@ -1360,11 +1362,66 @@
         var msg = document.getElementById('statusMsg');
         if (!hash) {
           if (actions) actions.style.display = 'none';
-          var isPaired = Boolean(getPairedCreds());
-          if (msg) {
-            msg.innerHTML = isPaired
-              ? '🟢🔒 <strong>جهازك مربوط ومصرح له بفك التشفير تلقائياً!</strong><br><br>امسح الآن رمز الـ QR من على أي زجاجة عطر.'
-              : '🔒 <strong>Maison J Parfums · Encrypted Formula Vault</strong><br><br>امسح رمز الـ QR المشفّر الخاص بأي تركيبة وأدخل الرمز السري (PIN) لعرض الوثيقة أو تسجيل الملاحظات.';
+          var rootEl = document.getElementById('docRoot');
+          var credsNow = getPairedCreds();
+          if (!credsNow && getSavedPin()) {
+            await unlockSyncVaultWithPin(getSavedPin(), true);
+            credsNow = getPairedCreds();
+          }
+          if (credsNow && rootEl) {
+            try {
+              var portalInbox = await fetchGistInbox(credsNow);
+              var liveUrl = portalInbox.liveTunnelUrl || '';
+              var updatedStr = portalInbox.liveTunnelUpdatedAt
+                ? new Date(portalInbox.liveTunnelUpdatedAt).toLocaleString('ar-EG')
+                : '';
+              rootEl.innerHTML =
+                '<div class="lock-card" style="max-width:480px">' +
+                  '<div class="lock-badge">🟢</div>' +
+                  '<div class="eyebrow" style="color:#b68d40;font-weight:800;font-size:12px">MAISON J PARFUMS · MOBILE GATEWAY</div>' +
+                  '<h1 style="font-size:21px;margin:8px 0">بوابة الموبايل المتصلة باللابتوب</h1>' +
+                  (liveUrl
+                    ? '<div style="margin:16px 0;padding:16px;border-radius:14px;background:#141318;color:#f4e3c1;border:1px solid rgba(214,173,96,0.45)">' +
+                        '<div style="font-size:13px;margin-bottom:10px;color:#e4e4e7">اللابتوب متصل حالياً — افتح البرنامج الكامل لايف (4G / Wi-Fi):</div>' +
+                        '<a href="' + esc(liveUrl) + '" class="btn btn-pdf" style="width:100%;padding:13px;font-size:15px;text-decoration:none">🚀 فتح برنامج Maison J الكامل لايف</a>' +
+                        (updatedStr ? '<div style="font-size:11px;color:#a1a1aa;margin-top:8px">آخر تحديث للنفق من اللابتوب: ' + esc(updatedStr) + '</div>' : '') +
+                      '</div>'
+                    : '<p style="font-size:13px;color:#52525b;margin:12px 0">اللابتوب لم يسجل رابط نفق نشط بعد — تأكد أن اللابتوب مفتوح ومتصل بالإنترنت.</p>') +
+                  '<p style="font-size:12.5px;color:#52525b;line-height:1.7">يمكنك أيضاً مسح رمز الـ QR من على أي زجاجة عطر لعرض تركيبتها المشفّرة وتسجيل ملاحظات الشم.</p>' +
+                '</div>';
+              return;
+            } catch (e) {}
+          }
+          if (rootEl) {
+            rootEl.innerHTML =
+              '<div class="lock-card">' +
+                '<div class="lock-badge">🔒</div>' +
+                '<div class="eyebrow" style="color:#b68d40;font-weight:800;font-size:12px">MAISON J PARFUMS · PRIVATE PORTAL</div>' +
+                '<h1 style="font-size:20px;margin:8px 0">بوابة Maison J المشفّرة للموبايل</h1>' +
+                '<p style="font-size:13px;color:#52525b;line-height:1.6;margin:6px 0 12px">أدخل الرقم السري (PIN) لفتح رابط البرنامج الكامل المتصل باللابتوب أو امسح باركود أي زجاجة عطر:</p>' +
+                '<form id="portalPinForm">' +
+                  '<input type="password" id="portalPinInp" class="pin-input" placeholder="••••" autocomplete="current-password" />' +
+                  '<div id="portalPinErr" style="color:#dc2626;font-size:12px;font-weight:700;margin-top:8px"></div>' +
+                  '<button type="submit" class="btn btn-pdf" style="width:100%;padding:12px;font-size:14px;margin-top:12px">🔓 فتح البوابة بالـ PIN</button>' +
+                '</form>' +
+              '</div>';
+            var pForm = document.getElementById('portalPinForm');
+            if (pForm) {
+              pForm.addEventListener('submit', async function (ev) {
+                ev.preventDefault();
+                var pInp = document.getElementById('portalPinInp');
+                var pErr = document.getElementById('portalPinErr');
+                var pVal = (pInp && pInp.value ? pInp.value : '').trim();
+                var ok = await unlockSyncVaultWithPin(pVal, true);
+                if (!ok) {
+                  if (pErr) pErr.textContent = '❌ الرقم السري (PIN) غير صحيح.';
+                  return;
+                }
+                localStorage.setItem(PIN_KEY, pVal);
+                loadFromHash();
+              });
+            }
+            return;
           }
           return;
         }

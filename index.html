@@ -922,11 +922,12 @@
         try {
           var inbox = await fetchGistInbox(creds);
           inbox.entries.push(entry);
-          inbox.trialSnapshots[codeKey] = {
+          var prevSnap = (inbox.trialSnapshots && inbox.trialSnapshots[codeKey]) || {};
+          inbox.trialSnapshots[codeKey] = Object.assign({}, prevSnap, {
             evaluationNote: liveEvalNote,
             status: liveTrialStatus,
             updatedAt: entry.createdAt
-          };
+          });
           inbox.updatedAt = entry.createdAt;
           await patchGistInbox(creds, inbox);
           syncFeedbackMsg = '✅ تم الحفظ والمزامنة! ستظهر وتُحفظ تلقائياً في برنامجك على الكمبيوتر.';
@@ -942,6 +943,121 @@
           isSavingCloud = false;
           renderDocument();
         }
+      }
+
+      async function tryOpenCloudTrialByCode(trialCode, pin, rememberDevice) {
+        var codeKey = String(trialCode || '').trim().toUpperCase();
+        var cleanPin = String(pin || '').trim();
+        var creds = getPairedCreds();
+        if (!creds && cleanPin) {
+          await unlockSyncVaultWithPin(cleanPin, Boolean(rememberDevice));
+          creds = getPairedCreds();
+        }
+        if (!creds) {
+          return { ok: false, reason: 'bad_pin' };
+        }
+
+        var inbox = null;
+        try {
+          inbox = await fetchGistInbox(creds);
+        } catch (fetchErr) {
+          // Retry vault unlock once in case cached creds rotated
+          if (cleanPin) {
+            sessionCreds = null;
+            var unlocked = await unlockSyncVaultWithPin(cleanPin, Boolean(rememberDevice));
+            if (unlocked && getPairedCreds()) {
+              inbox = await fetchGistInbox(getPairedCreds());
+            } else {
+              throw fetchErr;
+            }
+          } else {
+            throw fetchErr;
+          }
+        }
+
+        var snap = inbox && inbox.trialSnapshots && inbox.trialSnapshots[codeKey];
+        if (!snap || !snap.encFormula) {
+          return { ok: false, reason: 'not_found' };
+        }
+
+        var encStr = String(snap.encFormula).trim();
+        if (encStr.indexOf('P.') === 0) {
+          if (!cleanPin) return { ok: false, reason: 'need_pin' };
+          var encPacket = decodeBase41(encStr.slice(2));
+          var decBytes = tryDecryptPacketWithPin(encPacket, cleanPin);
+          if (!decBytes) return { ok: false, reason: 'bad_pin' };
+          var parsed = await inflateRawBytes(decBytes);
+          return { ok: true, parsed: parsed };
+        }
+
+        var rawBytes = decodeBase41(encStr);
+        var parsedRaw = await inflateRawBytes(rawBytes);
+        return { ok: true, parsed: parsedRaw };
+      }
+
+      function renderCloudTrialPinScreen(trialCode, errText) {
+        var root = document.getElementById('docRoot');
+        var actions = document.getElementById('docActions');
+        if (actions) actions.style.display = 'none';
+
+        root.innerHTML =
+          '<div class="lock-card">' +
+            '<div class="lock-badge">🔒</div>' +
+            '<div class="eyebrow">MAISON J PARFUMS · ENCRYPTED FORMULA · ' + esc(trialCode) + '</div>' +
+            '<h1 style="font-size:20px;margin-top:6px">وثيقة تركيبة مشفّرة (' + esc(trialCode) + ')</h1>' +
+            '<p style="font-size:13px;color:#52525b;line-height:1.6;margin:6px 0 12px">' +
+              'أدخل الرمز السري (PIN) الخاص بـ <strong>Maison J</strong> لجلب وفك تشفير الخلطة وتفعيل كتابة ومزامنة الملاحظات على هذا الجهاز.' +
+            '</p>' +
+            '<form id="cloudPinUnlockForm">' +
+              '<input type="password" id="cloudPinField" class="pin-input" placeholder="••••" autocomplete="current-password" autofocus />' +
+              (errText ? '<div class="err-msg">' + esc(errText) + '</div>' : '') +
+              '<label class="rem-row">' +
+                '<input type="checkbox" id="cloudRemDeviceChk" checked style="width:16px;height:16px;accent-color:#b68d40" />' +
+                '<span>تذكّر هذا الجهاز (فتح فوري تلقائي عند مسح أي زجاجة)</span>' +
+              '</label>' +
+              '<button type="submit" id="cloudPinBtn" class="btn btn-pdf" style="width:100%;padding:12px;font-size:14px">🔓 فك التشفير وفتح الخلطة</button>' +
+            '</form>' +
+          '</div>';
+
+        var form = document.getElementById('cloudPinUnlockForm');
+        var inp = document.getElementById('cloudPinField');
+        var btn = document.getElementById('cloudPinBtn');
+        if (inp) setTimeout(function () { inp.focus(); }, 60);
+
+        form.addEventListener('submit', async function (ev) {
+          ev.preventDefault();
+          var enteredPin = (inp && inp.value ? inp.value : '').trim();
+          var remember = Boolean(document.getElementById('cloudRemDeviceChk') && document.getElementById('cloudRemDeviceChk').checked);
+          if (!enteredPin) {
+            renderCloudTrialPinScreen(trialCode, '❌ يرجى إدخال الرمز السري (PIN).');
+            return;
+          }
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = '⏳ جاري جلب وفك تشفير الخلطة...';
+          }
+          try {
+            var res = await tryOpenCloudTrialByCode(trialCode, enteredPin, remember);
+            if (res.ok && res.parsed) {
+              sessionPin = enteredPin;
+              if (remember) {
+                localStorage.setItem(PIN_KEY, enteredPin);
+              }
+              openParsedFormula(res.parsed);
+              return;
+            }
+            if (res.reason === 'not_found') {
+              renderCloudTrialPinScreen(
+                trialCode,
+                '⚠️ لم تتم مزامنة التجربة (' + trialCode + ') في السحابة بعد — افتح نافذة الطباعة على اللابتوب مرة واحدة لمزامنتها تلقائياً.'
+              );
+              return;
+            }
+            renderCloudTrialPinScreen(trialCode, '❌ الرمز السري (PIN) غير صحيح — يرجى المحاولة مرة أخرى.');
+          } catch (e) {
+            renderCloudTrialPinScreen(trialCode, '⚠️ تعذر الاتصال بالسحابة — تأكد من اتصال الإنترنت ثم أعد المحاولة.');
+          }
+        });
       }
 
       function renderPinLockScreen(encryptedPacket, errText) {
@@ -1449,6 +1565,36 @@
         }
         try {
           var cleanHash = decodeURIComponent(hash);
+          if (cleanHash.indexOf('T.') === 0) {
+            var trialCode = cleanHash.slice(2).trim().toUpperCase();
+            var savedPinForT = getSavedPin();
+            if (savedPinForT) {
+              if (msg) msg.textContent = '⏳ جاري جلب وفك تشفير التركيبة ' + trialCode + '...';
+              try {
+                var autoRes = await tryOpenCloudTrialByCode(trialCode, savedPinForT, true);
+                if (autoRes.ok && autoRes.parsed) {
+                  openParsedFormula(autoRes.parsed);
+                  return;
+                }
+                if (autoRes.reason === 'not_found') {
+                  renderCloudTrialPinScreen(
+                    trialCode,
+                    '⚠️ لم تتم مزامنة التجربة (' + trialCode + ') في السحابة بعد — افتح نافذة الطباعة على اللابتوب لمزامنتها.'
+                  );
+                  return;
+                }
+              } catch (cloudErr) {
+                renderCloudTrialPinScreen(
+                  trialCode,
+                  '⚠️ تعذر الاتصال بالسحابة حالياً — تأكد من اتصال الموبايل بالإنترنت ثم أعد المحاولة.'
+                );
+                return;
+              }
+            }
+            renderCloudTrialPinScreen(trialCode, '');
+            return;
+          }
+
           if (cleanHash.indexOf('P.') === 0) {
             var encPacket = decodeBase41(cleanHash.slice(2));
             var savedPin = getSavedPin();

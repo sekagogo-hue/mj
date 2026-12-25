@@ -249,51 +249,6 @@
       box-shadow: 0 0 18px rgba(216, 178, 110, 0.35);
     }
 
-    /* Fair Price Gold Slider */
-    .price-readout {
-      text-align: center;
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--mj-gold-1);
-      margin-bottom: 8px;
-      font-variant-numeric: tabular-nums;
-      direction: ltr;
-    }
-    .slider-wrap {
-      position: relative;
-      padding: 4px 0;
-    }
-    input[type="range"].gold-slider {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 100%;
-      height: 5px;
-      border-radius: 999px;
-      background: rgba(216, 178, 110, 0.24);
-      outline: none;
-      direction: ltr;
-    }
-    input[type="range"].gold-slider::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 22px;
-      height: 22px;
-      border-radius: 999px;
-      background: radial-gradient(circle at 35% 30%, #fff3d2, #d8b26e 58%, #9b7232 100%);
-      border: 1.5px solid #f7e4bc;
-      box-shadow: 0 0 14px rgba(216, 178, 110, 0.55);
-      cursor: pointer;
-    }
-    input[type="range"].gold-slider::-moz-range-thumb {
-      width: 22px;
-      height: 22px;
-      border-radius: 999px;
-      background: radial-gradient(circle at 35% 30%, #fff3d2, #d8b26e 58%, #9b7232 100%);
-      border: 1.5px solid #f7e4bc;
-      box-shadow: 0 0 14px rgba(216, 178, 110, 0.55);
-      cursor: pointer;
-    }
-
     /* Inputs */
     .mj-input, .mj-textarea {
       width: 100%;
@@ -448,22 +403,10 @@
         <div id="grp-buy" class="pill-grid"></div>
       </div>
 
-      <!-- Fair Price -->
+      <!-- Experience Satisfaction -->
       <div class="field-block">
-        <label id="lbl-price" class="field-label">Fair price for a 100ml bottle?</label>
-        <div id="price-readout" class="price-readout">EGP 1,450</div>
-        <div class="slider-wrap">
-          <input
-            id="price-slider"
-            type="range"
-            min="600"
-            max="3000"
-            step="50"
-            value="1450"
-            class="gold-slider"
-            aria-label="Fair price in EGP"
-          />
-        </div>
+        <label id="lbl-satisfaction" class="field-label">Are you happy with the experience?</label>
+        <div id="grp-satisfaction" class="pill-grid"></div>
       </div>
 
       <!-- Optional Name -->
@@ -525,7 +468,12 @@
           { v: 'maybe', l: 'Maybe' },
           { v: 'yes', l: 'Definitely' },
         ],
-        price: 'Fair price for a 100ml bottle?',
+        satisfaction: 'Are you happy with the experience?',
+        satisfactionOpts: [
+          { v: 'unhappy', l: 'Not really' },
+          { v: 'happy', l: 'Happy' },
+          { v: 'delighted', l: 'Loved it' },
+        ],
         name: 'Your Name (Optional)',
         namePh: 'Your Name (Optional)',
         comment: 'What did you love most or wish to adjust?...',
@@ -565,7 +513,12 @@
           { v: 'maybe', l: 'ممكن' },
           { v: 'yes', l: 'أكيد أشتريه' },
         ],
-        price: 'السعر المناسب للـ 100ml برأيك',
+        satisfaction: 'هل أنت سعيد بتجربة العطر؟',
+        satisfactionOpts: [
+          { v: 'unhappy', l: 'ليس كثيراً' },
+          { v: 'happy', l: 'سعيد بالتجربة' },
+          { v: 'delighted', l: 'عشقتها تماماً' },
+        ],
         name: 'اسمك (اختياري)',
         namePh: 'اكتب اسمك (اختياري)',
         comment: 'أكثر حاجة عجبتك أو تحب تتعدل في الريحة...',
@@ -610,7 +563,7 @@
       projection: 'balanced',
       longevity: '6_10h',
       buyIntent: 'yes',
-      fairPriceEgp: 1450,
+      experienceSatisfaction: 'delighted',
     };
 
     function renderStars() {
@@ -663,13 +616,6 @@
       });
     }
 
-    function updateSliderVisual() {
-      const slider = document.getElementById('price-slider');
-      const pct = ((state.fairPriceEgp - 600) / (3000 - 600)) * 100;
-      slider.style.background = `linear-gradient(90deg, #d8b26e 0%, #f5dfb2 ${pct}%, rgba(216,178,110,0.22) ${pct}%, rgba(216,178,110,0.22) 100%)`;
-      document.getElementById('price-readout').textContent = 'EGP ' + state.fairPriceEgp.toLocaleString('en-US');
-    }
-
     function setLang(nextLang) {
       lang = nextLang === 'ar' ? 'ar' : 'en';
       const c = COPY[lang];
@@ -684,7 +630,7 @@
       document.getElementById('lbl-projection').textContent = c.projection;
       document.getElementById('lbl-longevity').textContent = c.longevity;
       document.getElementById('lbl-buy').textContent = c.buy;
-      document.getElementById('lbl-price').textContent = c.price;
+      document.getElementById('lbl-satisfaction').textContent = c.satisfaction;
       document.getElementById('lbl-name').textContent = c.name;
       document.getElementById('inp-name').placeholder = c.namePh;
       document.getElementById('lbl-comment').textContent = c.comment;
@@ -697,12 +643,8 @@
       renderGroup('grp-projection', c.projectionOpts, 'projection');
       renderGroup('grp-longevity', c.longevityOpts, 'longevity');
       renderGroup('grp-buy', c.buyOpts, 'buyIntent');
+      renderGroup('grp-satisfaction', c.satisfactionOpts, 'experienceSatisfaction');
     }
-
-    document.getElementById('price-slider').addEventListener('input', e => {
-      state.fairPriceEgp = Number(e.target.value) || 1450;
-      updateSliderVisual();
-    });
 
     // Load public webhook config (zero secrets!)
     fetch('./tasting-config.json?v=' + Date.now(), { cache: 'no-store' })
@@ -740,7 +682,7 @@
         projection: state.projection,
         longevity: state.longevity,
         buyIntent: state.buyIntent,
-        fairPriceEgp: state.fairPriceEgp,
+        experienceSatisfaction: state.experienceSatisfaction,
         testerName: document.getElementById('inp-name').value.trim(),
         comment: document.getElementById('inp-comment').value.trim(),
       };
@@ -763,7 +705,6 @@
     });
 
     renderStars();
-    updateSliderVisual();
     setLang(lang);
   </script>
 </body>
